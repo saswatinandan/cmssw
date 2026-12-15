@@ -13,6 +13,9 @@ typedef SimpleFlatTableProducer<reco::SuperCluster> SimpleSuperclusterFlatTableP
 #include "DataFormats/JetReco/interface/PFJet.h"
 typedef SimpleFlatTableProducer<reco::PFJet> SimplePFJetFlatTableProducer;
 
+#include "DataFormats/JetReco/interface/CaloJet.h"
+typedef SimpleFlatTableProducer<reco::CaloJet> SimpleCaloJetFlatTableProducer;
+
 #include "DataFormats/JetReco/interface/GenJet.h"
 typedef SimpleFlatTableProducer<reco::GenJet> SimpleGenJetFlatTableProducer;
 
@@ -73,6 +76,7 @@ DEFINE_FWK_MODULE(SimpleCandidateCollectionFlatTableProducer);
 DEFINE_FWK_MODULE(SimpleTrackFlatTableProducer);
 DEFINE_FWK_MODULE(SimpleSuperclusterFlatTableProducer);
 DEFINE_FWK_MODULE(SimplePFJetFlatTableProducer);
+DEFINE_FWK_MODULE(SimpleCaloJetFlatTableProducer);
 DEFINE_FWK_MODULE(SimpleGenJetFlatTableProducer);
 DEFINE_FWK_MODULE(SimpleVertexFlatTableProducer);
 DEFINE_FWK_MODULE(SimpleSecondaryVertexFlatTableProducer);

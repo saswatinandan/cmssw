@@ -50,7 +50,7 @@ BKG_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bkg_dataset
 #     only the variables it has in common with the standard Muon table (same names). It replaces the old DSAMuon table
 #     (displacedStandAloneMuons tracks); note: DSA tracks with pT < 3.5 GeV are not in slimmedDisplacedMuons.
 #     Also Muon_isStandalone in the standard Muon table.
-#  3) (disabled for now) new table CaloJet from slimmedCaloJets (calorimeter-only AK4 jets)
+#  3) new table CaloJet from slimmedCaloJets (calorimeter-only AK4 jets; needs SimpleCaloJetFlatTableProducer)
 #  4) GenPart_vx/vy/vz: production vertex of the gen particles -- SIGNAL ONLY (GEN_VERTEX_CFG)
 EXTRA_CFG = '''
 # ---------------- added by produce_nanoaod.py ----------------
@@ -91,33 +91,30 @@ process.schedule.associate(process.dispMuonTask)
 #    standalone flag in the standard Muon table (the Muon selection itself is unchanged: STA-only muons need pt > 15)
 process.muonTable.variables.isStandalone = Var("isStandAloneMuon()", bool, doc="muon is standalone muon")
 
-# 3) calo jets (calorimeter towers only, no tracks) -- DISABLED for now: remove the "# " at the start of the lines below to switch it on again
-# process.caloJetTable = cms.EDProducer("SimpleCandidateFlatTableProducer",
-#     src = cms.InputTag("slimmedCaloJets"),
-#     cut = cms.string("pt > 15"),
-#     name = cms.string("CaloJet"),
-#     doc = cms.string("AK4 calo jets (calorimeter towers only, no tracks)"),
-#     singleton = cms.bool(False),
-#     extension = cms.bool(False),
-#     lazyEval = cms.untracked.bool(True),
-#     variables = cms.PSet(
-#         pt      = Var("pt", float, doc="pt"),
-#         eta     = Var("eta", float, doc="eta"),
-#         phi     = Var("phi", float, doc="phi"),
-#         mass    = Var("mass", float, doc="mass"),
-#         emFrac  = Var("emEnergyFraction()", float, doc="electromagnetic energy fraction"),
-#         hadFrac = Var("energyFractionHadronic()", float, doc="hadronic energy fraction"),
-#         maxEEm  = Var("maxEInEmTowers()", float, doc="max energy in an EM tower"),
-#         maxEHad = Var("maxEInHadTowers()", float, doc="max energy in a hadronic tower"),
-#         n60     = Var("n60()", int, doc="number of towers with 60% of the energy"),
-#         n90     = Var("n90()", int, doc="number of towers with 90% of the energy"),
-#         area    = Var("towersArea()", float, doc="area of the towers"),
-#     ),
-# )
-# for _v in process.caloJetTable.variables.parameterNames_():          # evaluate on the real CaloJet type
-#     getattr(process.caloJetTable.variables, _v).lazyEval = cms.untracked.bool(True)
-# process.caloJetTask = cms.Task(process.caloJetTable)
-# process.schedule.associate(process.caloJetTask)
+# 3) calo jets (calorimeter towers only, no tracks) from slimmedCaloJets (reco::CaloJet, pt > 20 already in MiniAOD).
+#    Needs SimpleCaloJetFlatTableProducer (typed on reco::CaloJet, added in plugins/SimpleFlatTableProducerPlugins.cc),
+#    so the CaloJet methods are found at compile time: no lazyEval. CaloJetSlimmer (PhysicsTools/PatAlgos) keeps only
+#    p4, emEnergyFraction, energyFractionHadronic and jetArea: maxEInEm/HadTowers, towersArea and n60/n90 (no CaloTower
+#    constituents in MiniAOD) would always be 0, so they are not stored.
+process.caloJetTable = cms.EDProducer("SimpleCaloJetFlatTableProducer",
+    src = cms.InputTag("slimmedCaloJets"),
+    cut = cms.string("pt > 15"),
+    name = cms.string("CaloJet"),
+    doc = cms.string("AK4 calo jets (calorimeter towers only, no tracks), slimmedCaloJets"),
+    singleton = cms.bool(False),
+    extension = cms.bool(False),
+    variables = cms.PSet(
+        pt      = Var("pt", float, doc="pt", precision=10),
+        eta     = Var("eta", float, doc="eta", precision=12),
+        phi     = Var("phi", float, doc="phi", precision=12),
+        mass    = Var("mass", float, doc="mass", precision=10),
+        emFrac  = Var("emEnergyFraction()", float, doc="electromagnetic energy fraction", precision=10),
+        hadFrac = Var("energyFractionHadronic()", float, doc="hadronic energy fraction", precision=10),
+        area    = Var("jetArea()", float, doc="jet catchment area", precision=10),
+    ),
+)
+process.caloJetTask = cms.Task(process.caloJetTable)
+process.schedule.associate(process.caloJetTask)
 
 # --------------------------------------------------------------
 '''
@@ -139,7 +136,7 @@ def add_extra(cfg_path, gen_vertex):
         return
     with open(cfg_path, "a") as f:
         f.write(EXTRA_CFG + (GEN_VERTEX_CFG if gen_vertex else ""))
-    print(f"  added relaxed mediumId + DispMuon table{' + GenPart vertex' if gen_vertex else ''} to {cfg_path}")
+    print(f"  added relaxed mediumId + DispMuon + CaloJet tables{' + GenPart vertex' if gen_vertex else ''} to {cfg_path}")
 
 
 def to_nano(name):
